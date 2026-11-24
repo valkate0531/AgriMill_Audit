@@ -16,9 +16,9 @@ Route::prefix('v1')->name('v1.')->group(function () {
 
         Route::apiResource('audit-logs', AuditLogController::class);
         Route::put('audit-logs/{audit_log}', [AuditLogController::class, 'replace'])->name('audit-logs.replace');
-        Route::patch('audit-logs/{audit_log}', [AuditLogController::class, 'update'])->name('audit-logs.update');
 
-        Route::apiResource('users', UserController::class)->only(['index', 'show']);
-        Route::apiResource('users.audit-logs', UserAuditLogsController::class)->only(['index']);
+        Route::apiResource('users', UserController::class);
+        Route::apiResource('users.audit-logs', UserAuditLogsController::class)->except(['show']);
+        Route::put('users/{user}/audit-logs/{audit_log}', [UserAuditLogsController::class, 'replace'])->name('users.audit-logs.replace');
     });
 });
