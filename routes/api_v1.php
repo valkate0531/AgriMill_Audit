@@ -14,7 +14,10 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::post('/refresh', [AuthController::class, 'refresh'])->name('refresh');
         Route::get('/me', [AuthController::class, 'me'])->name('me');
 
-        Route::apiResource('audit-logs', AuditLogController::class)->only(['index', 'show']);
+        Route::apiResource('audit-logs', AuditLogController::class);
+        Route::put('audit-logs/{audit_log}', [AuditLogController::class, 'replace'])->name('audit-logs.replace');
+        Route::patch('audit-logs/{audit_log}', [AuditLogController::class, 'update'])->name('audit-logs.update');
+
         Route::apiResource('users', UserController::class)->only(['index', 'show']);
         Route::apiResource('users.audit-logs', UserAuditLogsController::class)->only(['index']);
     });
