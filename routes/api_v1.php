@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\UserAuditLogsController;
 use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,5 +16,6 @@ Route::prefix('v1')->name('v1.')->group(function () {
 
         Route::apiResource('audit-logs', AuditLogController::class)->only(['index', 'show']);
         Route::apiResource('users', UserController::class)->only(['index', 'show']);
+        Route::apiResource('users.audit-logs', UserAuditLogsController::class)->only(['index']);
     });
 });
