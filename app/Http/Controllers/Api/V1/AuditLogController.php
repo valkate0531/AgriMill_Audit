@@ -9,13 +9,22 @@ use App\Http\Requests\Api\V1\StoreAuditLogRequest;
 use App\Http\Requests\Api\V1\UpdateAuditLogRequest;
 use App\Http\Resources\V1\AuditLogResource;
 use App\Models\AuditLog;
+use App\Permissions\V1\Abilities;
 use Illuminate\Http\JsonResponse;
 
 class AuditLogController extends ApiController
 {
     public function index(AuditLogFilter $filters)
     {
+        $this->isAble('viewAny', AuditLog::class);
+
+        $user = auth('api')->user();
         $query = AuditLog::filter($filters);
+
+        // Principle of least privilege: scale clerks only see their own audit logs
+        if (! in_array(Abilities::VIEW_AUDIT_LOG, Abilities::getAbilities($user), true)) {
+            $query->where('user_id', $user->id);
+        }
 
         if ($this->include('user')) {
             $query->with('user');
@@ -26,8 +35,18 @@ class AuditLogController extends ApiController
 
     public function store(StoreAuditLogRequest $request): AuditLogResource
     {
+        $this->isAble('create', AuditLog::class);
+
+        $user = auth('api')->user();
         $data = $request->mappedAttributes();
-        $data['user_id'] ??= auth('api')->id();
+
+        // Only users with global CREATE_AUDIT_LOG can assign logs to other users
+        if (! in_array(Abilities::CREATE_AUDIT_LOG, Abilities::getAbilities($user), true)) {
+            $data['user_id'] = $user->id;
+        } else {
+            $data['user_id'] ??= $user->id;
+        }
+
         $data['ip_address'] ??= $request->ip();
         $data['logged_at'] ??= now();
 
@@ -36,6 +55,8 @@ class AuditLogController extends ApiController
 
     public function show(AuditLog $auditLog): AuditLogResource
     {
+        $this->isAble('view', $auditLog);
+
         if ($this->include('user')) {
             $auditLog->load('user');
         }
@@ -45,6 +66,7 @@ class AuditLogController extends ApiController
 
     public function replace(ReplaceAuditLogRequest $request, AuditLog $auditLog): AuditLogResource
     {
+        $this->isAble('replace', $auditLog);
         $auditLog->update($request->mappedAttributes());
 
         return new AuditLogResource($auditLog);
@@ -52,6 +74,7 @@ class AuditLogController extends ApiController
 
     public function update(UpdateAuditLogRequest $request, AuditLog $auditLog): AuditLogResource
     {
+        $this->isAble('update', $auditLog);
         $auditLog->update($request->mappedAttributes());
 
         return new AuditLogResource($auditLog);
@@ -59,6 +82,7 @@ class AuditLogController extends ApiController
 
     public function destroy(AuditLog $auditLog): JsonResponse
     {
+        $this->isAble('delete', $auditLog);
         $auditLog->delete();
 
         return $this->ok('Audit log successfully deleted.');
