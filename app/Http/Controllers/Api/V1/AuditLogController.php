@@ -3,17 +3,28 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Api\ApiController;
+use App\Http\Resources\V1\AuditLogResource;
 use App\Models\AuditLog;
 
 class AuditLogController extends ApiController
 {
     public function index()
     {
-        return $this->ok('Audit logs retrieved.', AuditLog::latest('logged_at')->paginate(15));
+        $query = AuditLog::query()->latest('logged_at');
+
+        if ($this->include('user')) {
+            $query->with('user');
+        }
+
+        return AuditLogResource::collection($query->paginate(15));
     }
 
     public function show(AuditLog $auditLog)
     {
-        return $this->ok('Audit log retrieved.', $auditLog);
+        if ($this->include('user')) {
+            $auditLog->load('user');
+        }
+
+        return new AuditLogResource($auditLog);
     }
 }
