@@ -3,14 +3,15 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Api\ApiController;
+use App\Http\Filters\V1\AuditLogFilter;
 use App\Http\Resources\V1\AuditLogResource;
 use App\Models\AuditLog;
 
 class AuditLogController extends ApiController
 {
-    public function index()
+    public function index(AuditLogFilter $filters)
     {
-        $query = AuditLog::query()->latest('logged_at');
+        $query = AuditLog::filter($filters);
 
         if ($this->include('user')) {
             $query->with('user');
